@@ -60,6 +60,7 @@ def _parser() -> argparse.ArgumentParser:
     xp.add_argument("--uefi", action="store_true")
     xp.add_argument("--uri-kind", choices=xmlgen.URI_KINDS, default="system")
     xp.add_argument("--graphics", choices=xmlgen.GRAPHICS, default="spice")
+    add(sub, "gui", help="open the graphical interface (needs tkinter)")
     _vm_parsers(sub, add)
     return p
 
@@ -286,6 +287,10 @@ def main(argv: Optional[List[str]] = None, host: Optional[limits.HostInfo] = Non
     out = out or sys.stdout
     parser = _parser()
     args = parser.parse_args(argv)
+    if args.cmd == "gui":
+        from . import gui  # imported lazily: tkinter is optional
+        given = "--lang" in (sys.argv[1:] if argv is None else argv)
+        return gui.run(demo=args.demo, uri=args.uri, lang=args.lang if given else None)
     if args.cmd == "doctor":
         return _doctor(args, env, out)
     if args.cmd == "install-deps":
