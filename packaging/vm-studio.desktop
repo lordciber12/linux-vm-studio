@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Linux VM Studio
+GenericName=Virtual machine manager
+GenericName[es]=Gestor de máquinas virtuales
+Comment=Simple KVM/QEMU virtual machines (alpha)
+Comment[es]=Máquinas virtuales KVM/QEMU sencillas (alfa)
+Exec=vm-studio
+Icon=vm-studio
+Terminal=false
+Categories=System;Emulator;
+Keywords=virtual;machine;vm;kvm;qemu;libvirt;
+StartupNotify=true

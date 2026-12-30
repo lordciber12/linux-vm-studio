@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="t">
+  <title id="t">Linux VM Studio logo</title>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111827"/>
+      <stop offset="1" stop-color="#0b1020"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" ry="56" fill="url(#bg)" stroke="#1f2937" stroke-width="2"/>
+  <!-- layered stack: three isometric layers, top one is a solid cube face -->
+  <polyline points="52,164 128,204 204,164" fill="none" stroke="url(#g)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+  <polyline points="52,132 128,172 204,132" fill="none" stroke="url(#g)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
+  <polygon points="128,48 204,90 128,132 52,90" fill="url(#g)" stroke="url(#g)" stroke-width="10" stroke-linejoin="round"/>
+  <polyline points="52,90 128,132 204,90" fill="none" stroke="#0b1020" stroke-width="4" stroke-linejoin="round" opacity="0.5"/>
+  <line x1="128" y1="132" x2="128" y2="90" stroke="#0b1020" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
+</svg>
