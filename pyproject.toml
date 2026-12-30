@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "linux-vm-studio"
+version = "0.0.1"
+description = "KVM/QEMU manager (alpha, under construction)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Anthony Atencio / Elementx Corporation" }]
+dependencies = []
+
+[project.scripts]
+vm-studio-cli = "vmstudio.cli:main"
+
+[tool.setuptools]
+packages = ["vmstudio"]
