@@ -4,13 +4,23 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "linux-vm-studio"
-version = "0.0.1"
-description = "KVM/QEMU manager (alpha, under construction)"
+version = "0.1.0"
+description = "Simple, honest KVM/QEMU manager with limits guard and snapshots (alpha)"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [{ name = "Anthony Atencio / Elementx Corporation" }]
 dependencies = []
+keywords = ["kvm", "qemu", "libvirt", "virtual-machines", "tkinter"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: X11 Applications",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Emulators",
+]
 
 [project.scripts]
 vm-studio-cli = "vmstudio.cli:main"

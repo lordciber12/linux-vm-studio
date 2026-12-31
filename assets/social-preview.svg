@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="t">
+  <title id="t">Linux VM Studio - social preview</title>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111827"/>
+      <stop offset="1" stop-color="#0b1020"/>
+    </linearGradient>
+    <linearGradient id="wide" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1020"/>
+      <stop offset="1" stop-color="#151a33"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#wide)"/>
+  <rect x="0" y="624" width="1280" height="16" fill="url(#g)"/>
+  <g transform="translate(512 60) scale(1.0)">
+    <rect x="8" y="8" width="240" height="240" rx="56" ry="56" fill="url(#bg)" stroke="#1f2937" stroke-width="2"/>
+    <polyline points="52,164 128,204 204,164" fill="none" stroke="url(#g)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+    <polyline points="52,132 128,172 204,132" fill="none" stroke="url(#g)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
+    <polygon points="128,48 204,90 128,132 52,90" fill="url(#g)" stroke="url(#g)" stroke-width="10" stroke-linejoin="round"/>
+    <polyline points="52,90 128,132 204,90" fill="none" stroke="#0b1020" stroke-width="4" stroke-linejoin="round" opacity="0.5"/>
+    <line x1="128" y1="132" x2="128" y2="90" stroke="#0b1020" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
+  </g>
+  <text x="640" y="400" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="104" font-weight="700" fill="#f9fafb">Linux VM Studio</text>
+  <text x="640" y="470" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="30" fill="#22d3ee">Free KVM/QEMU manager for Linux. Snapshot-first. No telemetry.</text>
+  <text x="640" y="520" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="30" fill="#c4b5fd">Gestor KVM/QEMU libre para Linux. Snapshots primero. Sin telemetr&#237;a.</text>
+  <text x="640" y="580" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="24" fill="#9ca3af">Alpha &#183; MIT &#183; Python 3.9+ &#183; Anthony Atencio / Elementx Corporation</text>
+</svg>

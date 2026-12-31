@@ -1,0 +1,35 @@
+# Example CI workflow for Linux VM Studio.
+#
+# This file is NOT active. GitHub only runs workflows found in
+# .github/workflows/. To enable it, copy it there BY HAND, for example:
+#
+#   mkdir -p .github/workflows
+#   cp ci/github-workflows/tests.yml.example .github/workflows/tests.yml
+#
+# It has never been run: treat it as an untested starting point.
+# The GUI tests skip themselves when tkinter is missing and the qemu-img
+# integration tests skip themselves when qemu-img is missing.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Byte-compile
+        run: python -m compileall -q vmstudio tests
+      - name: Unit tests
+        run: python -m unittest discover -s tests -t . -v
+      - name: Installer syntax
+        run: sh -n install.sh
