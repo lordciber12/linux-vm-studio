@@ -6,6 +6,7 @@ import shlex
 import sys
 from typing import List, Optional
 
+from . import backend as be
 from . import deps, doctor, i18n, limits, validate, xmlgen
 from .runner import Runner
 
@@ -20,22 +21,37 @@ def _pos_int(s: str) -> int:
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="vm-studio-cli",
                                 description="Linux VM Studio (alpha)")
+    p.add_argument("--demo", action="store_true",
+                   help="use an in-memory backend with 2 fake VMs (touches nothing)")
+    p.add_argument("--uri", default=be.DEFAULT_URI,
+                   help="libvirt connection URI (default: %(default)s)")
+    p.add_argument("--json", action="store_true", help="machine-readable output")
+    p.add_argument("--lang", choices=i18n.LANGS, default="en")
+    # Global flags are also accepted after the subcommand; SUPPRESS keeps a
+    # value given before the subcommand from being overwritten by a default.
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--demo", action="store_true", default=argparse.SUPPRESS,
+                        help=argparse.SUPPRESS)
+    common.add_argument("--uri", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+    common.add_argument("--json", action="store_true", default=argparse.SUPPRESS,
+                        help=argparse.SUPPRESS)
+    common.add_argument("--lang", choices=i18n.LANGS, default=argparse.SUPPRESS,
+                        help=argparse.SUPPRESS)
     sub = p.add_subparsers(dest="cmd")
-    lp = sub.add_parser("limits", help="check a VM size against host limits")
+
+    def add(group, name, **kw):
+        return group.add_parser(name, parents=[common], **kw)
+
+    lp = add(sub, "limits", help="check a VM size against host limits")
     lp.add_argument("--vcpus", type=_pos_int, required=True)
     lp.add_argument("--ram-mib", type=_pos_int, required=True)
     lp.add_argument("--disk-gib", type=_pos_int, required=True)
-    lp.add_argument("--json", action="store_true", help="machine-readable output")
-    lp.add_argument("--lang", choices=i18n.LANGS, default="en")
-    dp = sub.add_parser("doctor", help="check that this host can run KVM VMs")
-    dp.add_argument("--json", action="store_true", help="machine-readable output")
-    dp.add_argument("--lang", choices=i18n.LANGS, default="en")
-    ip = sub.add_parser("install-deps", help="install missing packages (dry-run by default)")
+    dp = add(sub, "doctor", help="check that this host can run KVM VMs")
+    ip = add(sub, "install-deps", help="install missing packages (dry-run by default)")
     ip.add_argument("--yes", action="store_true",
                     help="really install; asks you to type INSTALL")
     ip.add_argument("--elevate", choices=deps.ELEVATORS, default="sudo")
-    ip.add_argument("--lang", choices=i18n.LANGS, default="en")
-    xp = sub.add_parser("xml", help="print domain XML (does not define anything)")
+    xp = add(sub, "xml", help="print domain XML (does not define anything)")
     xp.add_argument("--name", required=True)
     xp.add_argument("--vcpus", type=_pos_int, required=True)
     xp.add_argument("--ram-mib", type=_pos_int, required=True)
@@ -44,8 +60,58 @@ def _parser() -> argparse.ArgumentParser:
     xp.add_argument("--uefi", action="store_true")
     xp.add_argument("--uri-kind", choices=xmlgen.URI_KINDS, default="system")
     xp.add_argument("--graphics", choices=xmlgen.GRAPHICS, default="spice")
-    xp.add_argument("--lang", choices=i18n.LANGS, default="en")
+    _vm_parsers(sub, add)
     return p
+
+
+def _vm_parsers(sub, add) -> None:
+    add(sub, "list", help="list VMs")
+    cp = add(sub, "create", help="define a VM that boots from a local ISO")
+    cp.add_argument("name")
+    cp.add_argument("--iso", required=True, help="local .iso file (never downloaded)")
+    cp.add_argument("--vcpus", type=_pos_int, required=True)
+    cp.add_argument("--ram-mib", type=_pos_int, required=True)
+    cp.add_argument("--disk-gib", type=_pos_int, required=True)
+    cp.add_argument("--uefi", action="store_true")
+    cp.add_argument("--sha256", default=None, metavar="HEX",
+                    help="expected SHA-256 of the ISO; refuse on mismatch")
+    mp = add(sub, "import", help="import a qcow2/raw/vmdk/vdi image as a VM")
+    mp.add_argument("name")
+    mp.add_argument("--image", required=True, help="local image file")
+    mp.add_argument("--vcpus", type=_pos_int, required=True)
+    mp.add_argument("--ram-mib", type=_pos_int, required=True)
+    mp.add_argument("--uefi", action="store_true")
+    add(sub, "start", help="start a VM").add_argument("name")
+    op = add(sub, "stop", help="ask a VM to shut down (--force: power off)")
+    op.add_argument("name")
+    op.add_argument("--force", action="store_true", help="hard power-off (needs --yes)")
+    op.add_argument("--yes", action="store_true", help="confirm --force")
+    xp = add(sub, "delete", help="undefine a shut-off VM")
+    xp.add_argument("name")
+    xp.add_argument("--remove-disk", action="store_true",
+                    help="also delete its disk files inside the app storage dir")
+    xp.add_argument("--yes", action="store_true", help="confirm the deletion")
+    sp = add(sub, "snapshot", help="manage snapshots")
+    ssub = sp.add_subparsers(dest="snap_cmd")
+    for nm in ("create", "restore", "delete"):
+        q = add(ssub, nm)
+        q.add_argument("name")
+        q.add_argument("snapshot")
+        if nm == "restore":
+            q.add_argument("--yes", action="store_true", help="confirm the restore")
+    add(ssub, "list").add_argument("name")
+    dk = add(sub, "disk", help="disk information and growing")
+    dsub = dk.add_subparsers(dest="disk_cmd")
+    add(dsub, "info").add_argument("name")
+    gp = add(dsub, "grow")
+    gp.add_argument("name")
+    gp.add_argument("--size-gib", type=_pos_int, required=True,
+                    help="new total size (must be larger than now)")
+    ep = add(sub, "edit", help="change vCPUs/RAM/disk of a shut-off VM")
+    ep.add_argument("name")
+    ep.add_argument("--vcpus", type=_pos_int)
+    ep.add_argument("--ram-mib", type=_pos_int)
+    ep.add_argument("--disk-gib", type=_pos_int, help="grow only")
 
 
 def _doctor(args, env, out) -> int:
@@ -110,9 +176,113 @@ def _xml(args, out) -> int:
     return 0
 
 
+def _make_backend(args, host, runner) -> be.Backend:
+    if args.demo:
+        return be.FakeBackend.demo(host)
+    return be.LibvirtBackend(runner=runner, uri=args.uri, host=host)
+
+
+def _vm_command(args, backend: be.Backend):
+    """Run a VM subcommand; returns (i18n key, params, json result)."""
+    c, name = args.cmd, getattr(args, "name", None)
+    if c == "list":
+        return None, {}, [v.to_dict() for v in backend.list_vms()]
+    if c == "create":
+        backend.create_vm(name, args.iso, args.vcpus, args.ram_mib, args.disk_gib,
+                          uefi=args.uefi, checksum=args.sha256)
+        return "ok.created", {"name": name}, None
+    if c == "import":
+        backend.import_image(name, args.image, args.vcpus, args.ram_mib,
+                             uefi=args.uefi)
+        return "ok.imported", {"name": name}, None
+    if c == "start":
+        backend.start(name)
+        return "ok.started", {"name": name}, None
+    if c == "stop":
+        if args.force:
+            backend.force_stop(name, confirm=args.yes)
+            return "ok.force_stopped", {"name": name}, None
+        backend.stop(name)
+        return "ok.stopped", {"name": name}, None
+    if c == "delete":
+        backend.delete_vm(name, remove_disk=args.remove_disk, confirm=args.yes)
+        return "ok.deleted", {"name": name}, None
+    if c == "snapshot":
+        sc = args.snap_cmd
+        if sc == "list":
+            return None, {}, backend.snapshot_list(name)
+        snap = args.snapshot
+        if sc == "create":
+            backend.snapshot_create(name, snap)
+            return "ok.snap_created", {"name": name, "snapshot": snap}, None
+        if sc == "restore":
+            backend.snapshot_restore(name, snap, confirm=args.yes)
+            return "ok.snap_restored", {"name": name, "snapshot": snap}, None
+        backend.snapshot_delete(name, snap)
+        return "ok.snap_deleted", {"name": name, "snapshot": snap}, None
+    if c == "disk":
+        if args.disk_cmd == "info":
+            return None, {}, backend.disk_info(name).to_dict()
+        backend.disk_grow(name, args.size_gib)
+        return "ok.disk_grown", {"name": name, "size": args.size_gib}, None
+    backend.edit_resources(name, vcpus=args.vcpus, ram_mib=args.ram_mib,
+                           disk_gib=args.disk_gib)
+    return "ok.edited", {"name": name}, None
+
+
+def _render(args, key, params, result, out) -> None:
+    lang = args.lang
+    if args.json:
+        doc = {"ok": True}
+        if key:
+            doc["message"] = i18n.t(key, lang, **params)
+        if result is not None:
+            doc["result"] = result
+        print(json.dumps(doc, ensure_ascii=False, indent=2), file=out)
+    elif key:
+        print(i18n.t(key, lang, **params), file=out)
+    elif args.cmd == "list":
+        if not result:
+            print(i18n.t("list.empty", lang), file=out)
+        else:
+            print(i18n.t("list.header", lang), file=out)
+            for v in result:
+                print("%s  %s  %d  %d" % (v["name"], v["state"], v["vcpus"],
+                                         v["ram_mib"]), file=out)
+    elif args.cmd == "snapshot":
+        print("\n".join(result) if result else i18n.t("snap.none", lang), file=out)
+    else:
+        print(i18n.t("disk.info", lang, path=result["path"], format=result["format"],
+                     virtual_gib=result["virtual_gib"],
+                     actual_mib=result["actual_size"] // (1024 * 1024)), file=out)
+
+
+def _vm(args, host, runner, backend, out) -> int:
+    try:
+        backend = backend or _make_backend(args, host, runner)
+        key, params, result = _vm_command(args, backend)
+    except (ValueError, be.BackendError) as e:
+        refusal = isinstance(e, be.BackendError)
+        msg = e.message(args.lang) if refusal else i18n.t(
+            "be.invalid_arg", args.lang, error=e)
+        code = 1 if refusal else 2
+        if args.json:
+            print(json.dumps({"ok": False, "error": msg}, ensure_ascii=False,
+                             indent=2), file=out)
+        else:
+            print(msg, file=sys.stderr)
+        return code
+    _render(args, key, params, result, out)
+    return 0
+
+
+VM_COMMANDS = ("list", "create", "import", "start", "stop", "delete", "snapshot",
+               "disk", "edit")
+
+
 def main(argv: Optional[List[str]] = None, host: Optional[limits.HostInfo] = None,
          out=None, env: Optional[doctor.DoctorEnv] = None, runner=None,
-         input_fn=input) -> int:
+         input_fn=input, backend: Optional[be.Backend] = None) -> int:
     out = out or sys.stdout
     parser = _parser()
     args = parser.parse_args(argv)
@@ -122,6 +292,12 @@ def main(argv: Optional[List[str]] = None, host: Optional[limits.HostInfo] = Non
         return _install(args, env, runner, input_fn, out)
     if args.cmd == "xml":
         return _xml(args, out)
+    if args.cmd in VM_COMMANDS:
+        if (args.cmd == "snapshot" and not args.snap_cmd) or (
+                args.cmd == "disk" and not args.disk_cmd):
+            parser.print_usage(sys.stderr)
+            return 2
+        return _vm(args, host, runner, backend, out)
     if args.cmd != "limits":
         parser.print_usage(sys.stderr)
         return 2
