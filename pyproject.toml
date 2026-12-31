@@ -14,6 +14,7 @@ dependencies = []
 
 [project.scripts]
 vm-studio-cli = "vmstudio.cli:main"
+vm-studio = "vmstudio.gui:main"
 
 [tool.setuptools]
 packages = ["vmstudio"]

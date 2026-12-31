@@ -27,6 +27,7 @@ STATE_OFF = "shut_off"
 LONG_TIMEOUT = 3600
 
 _SHA256_RE = re.compile(r"[0-9a-f]{64}")
+_DISPLAY_RE = re.compile(r"(spice|vnc)://[A-Za-z0-9_.:\[\]/-]+")
 _URI_RE = re.compile(r"qemu(\+unix)?:///[A-Za-z0-9_/-]+(\?[A-Za-z0-9_=&./-]*)?")
 
 
@@ -124,6 +125,14 @@ class Backend(ABC):
             return limits.read_host_info()
         except (OSError, ValueError) as e:
             raise BackendError("be.host_info", error=_clean(str(e))) from None
+
+    def host_info(self) -> limits.HostInfo:
+        """Host numbers the limits guard uses (public for the GUI)."""
+        return self._host_info()
+
+    def display_uri(self, name: str) -> Optional[str]:
+        """spice:// or vnc:// URI of a running VM's display, if known."""
+        return None
 
     def _guard(self, vcpus: int, ram_mib: int, disk_gib: int,
                only=("vcpus", "ram", "disk")) -> None:
@@ -352,6 +361,11 @@ class FakeBackend(Backend):
         vm = self._get(name)
         self._need_off(vm.name, vm.state)
         del self.vms[vm.name]
+
+    def display_uri(self, name):
+        vm = self._get(name)
+        # Demo value: there is no real display behind a fake VM.
+        return "spice://127.0.0.1:5900" if vm.state == STATE_RUNNING else None
 
     def snapshot_create(self, name, snapshot):
         snapshot = self._snap_name(snapshot)
@@ -632,6 +646,12 @@ class LibvirtBackend(Backend):
     def snapshot_delete(self, name, snapshot):
         name = validate.vm_name(name)
         self._virsh("snapshot-delete", name, self._snap_name(snapshot))
+
+    def display_uri(self, name):
+        name = validate.vm_name(name)
+        res = self.runner.run(["virsh", "-c", self.uri, "domdisplay", name], timeout=30)
+        text = res.stdout.strip() if res.ok else ""
+        return text if _DISPLAY_RE.fullmatch(text) else None
 
     def disk_info(self, name):
         path = self._disk_path(validate.vm_name(name))

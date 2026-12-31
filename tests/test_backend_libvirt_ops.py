@@ -266,3 +266,18 @@ class TestEdit(DiskBase):
         self.make_vm(mem_kib=64 * 1024 * 1024).edit_resources("vm", disk_gib=20)
 
 
+
+
+class TestDisplayUri(Base):
+    def test_valid_uri(self):
+        b = self.make(ScriptRunner(by_cmd={("virsh", "domdisplay"): ok("spice://127.0.0.1:5900\n")}))
+        self.assertEqual(b.display_uri("vm"), "spice://127.0.0.1:5900")
+        self.assertEqual(self.r.calls[-1], tuple(V + ["domdisplay", "vm"]))
+
+    def test_failure_or_odd_output_gives_none(self):
+        b = self.make(ScriptRunner(by_cmd={("virsh", "domdisplay"): fail("not running")}))
+        self.assertIsNone(b.display_uri("vm"))
+        b = self.make(ScriptRunner(by_cmd={("virsh", "domdisplay"): ok("x; rm -rf /\n")}))
+        self.assertIsNone(b.display_uri("vm"))
+        b = self.make(ScriptRunner(by_cmd={("virsh", "domdisplay"): ok("")}))
+        self.assertIsNone(b.display_uri("vm"))

@@ -130,3 +130,13 @@ class TestFake(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestGuiHelpers(unittest.TestCase):
+    def test_display_uri_and_host_info(self):
+        from vmstudio import limits
+        host = limits.HostInfo(4, 8192, 100)
+        b = FakeBackend.demo(host)
+        self.assertEqual(b.host_info(), host)
+        self.assertTrue(b.display_uri("demo-ubuntu").startswith("spice://"))
+        self.assertIsNone(b.display_uri("demo-debian"))  # shut off
